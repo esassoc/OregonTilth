@@ -16,3 +16,5 @@ obj
 OregonTilth.Web/wwwroot/
 Build/build.ini
 *.vscode/
+# Local scratch files (not committed)
+/scratch/
