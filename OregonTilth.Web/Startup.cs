@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,11 +36,24 @@ namespace Fresca.Web
         // For more information on how to configure your application, visit https://go.microsoft.com/fwlink/?LinkID=398940
         public void ConfigureServices(IServiceCollection services)
         {
+            // One event per request with an explicit field list: the default set includes headers.
+            // No RequestQuery: query strings can carry tokens.
+            services.AddHttpLogging(o =>
+            {
+                o.LoggingFields = HttpLoggingFields.RequestMethod | HttpLoggingFields.RequestPath
+                                | HttpLoggingFields.ResponseStatusCode | HttpLoggingFields.Duration;
+                o.CombineLogs = true;
+            });
+            services.AddHttpLoggingInterceptor<SkipProbesInterceptor>();
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env, ILoggerFactory loggerFactory, IHostApplicationLifetime applicationLifetime)
         {
+            // Outermost, so each request logs once with its final status (including /assets/config.json
+            // and the 404 -> index.html fallback below).
+            app.UseHttpLogging();
+
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
