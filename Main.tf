@@ -68,6 +68,18 @@ variable "elasticPoolName" {
   type = string
 }
 
+# Lowercase environment (qa / prod). Names the API's workload identity, and the
+# pipeline's db-aad-user step must use the same name: kyctg-<environment>-identity.
+variable "environment" {
+  type = string
+}
+
+# AKS cluster OIDC issuer URL (spoke Key Vault secret kv-clusterOidcIssuerUrl):
+# the issuer the API's federated credential trusts.
+variable "clusterOidcIssuerUrl" {
+  type = string
+}
+
 
 // this variable is used for the keepers for the random resources https://registry.terraform.io/providers/hashicorp/random/latest/docs
 variable "amd_id" {
@@ -300,6 +312,36 @@ output "sql_api_password" {
   ]
 }
 ### END API Sql user/login ###
+
+### BEGIN API workload identity ###
+# The API signs in to SQL as this Entra identity, with no password: the pod's
+# Kubernetes service account is federated with it (AKS workload identity), and the
+# connection string says Authentication=Active Directory Workload Identity. The
+# pipeline's db-aad-user step creates its database user FROM EXTERNAL PROVIDER.
+# The OregonTilthWeb SQL login above stays until the identity is proven in prod.
+resource "azurerm_user_assigned_identity" "api" {
+  name                = "kyctg-${var.environment}-identity"
+  location            = azurerm_resource_group.web.location
+  resource_group_name = azurerm_resource_group.web.name
+  tags                = local.tags
+}
+
+resource "azurerm_federated_identity_credential" "api" {
+  # Service account = Helm fullname "<release>-<chart>" = kyctg-kyctg-api; the release
+  # deploys to the team namespace. Renaming either breaks federation.
+  name                = "kyctg-kyctg-api"
+  resource_group_name = azurerm_resource_group.web.name
+  audience            = ["api://AzureADTokenExchange"]
+  issuer              = var.clusterOidcIssuerUrl
+  parent_id           = azurerm_user_assigned_identity.api.id
+  subject             = "system:serviceaccount:${var.team}:kyctg-kyctg-api"
+}
+
+# An identifier, not a secret: the service account's azure.workload.identity/client-id.
+output "workload_identity_client_id" {
+  value = azurerm_user_assigned_identity.api.client_id
+}
+### END API workload identity ###
 
 #key vault was created prior to terraform run
 resource "azurerm_key_vault" "web" {

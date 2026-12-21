@@ -19,6 +19,9 @@ global:
   secrets:
     apiSqlPassword: "passwordhere"
     sendGridApiKey: "sendgridapikeyhere"
+  # The API service account's client id; the pipeline sets it from Terraform.
+  workloadIdentity:
+    clientId: ""
 
 
 kyctg-api:

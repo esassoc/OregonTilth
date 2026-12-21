@@ -30,6 +30,9 @@ spec:
       {{- end }}
       labels:
         {{- include "kyctg-api.selectorLabels" . | nindent 8 }}
+        # The workload identity webhook injects AZURE_CLIENT_ID, AZURE_TENANT_ID and
+        # the federated token file. Pod template only, never the selector.
+        azure.workload.identity/use: "true"
     spec:
       volumes:
       - name: secrets
