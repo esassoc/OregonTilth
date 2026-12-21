@@ -3,7 +3,6 @@ global:
     name: "qa"
     dbServer: "*.database.windows.net"
     databaseName: "OregonTilthDB"
-    sqlUsername: "SqlAdministrator"
     aspNetEnvironment: "Staging"
     emailRedirect: ""
   domains:
@@ -17,7 +16,6 @@ global:
     clientId: "NMcg7B6cTWgARMnzK6GLSULHtXXtjOvh"
     audience: "KnowYourCostToGrowAPI"
   secrets:
-    apiSqlPassword: "passwordhere"
     sendGridApiKey: "sendgridapikeyhere"
   # The API service account's client id; the pipeline sets it from Terraform.
   workloadIdentity:
