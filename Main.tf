@@ -38,10 +38,6 @@ variable "databaseResourceGroup" {
   type = string
 }
 
-variable "sqlApiUsername" {
-  type = string
-}
-
 variable "projectNumber" {
   type = string
 }
@@ -290,35 +286,11 @@ output "database_id" {
   value = azurerm_mssql_database.database.id
 }
 
-### BEGIN API Sql user/login ###
-resource "random_password" "sqlApiPassword" {
-  length           = 16
-  special          = true
-  override_special = "!+-"
-  min_lower        = 3
-  min_upper        = 3
-  min_special      = 3
-  min_numeric      = 3
-  keepers = {
-    amd_id = var.amd_id
-  }
-}
-
-output "sql_api_password" {
-  sensitive = true
-  value = random_password.sqlApiPassword.result
-  depends_on = [
-    random_password.sqlApiPassword
-  ]
-}
-### END API Sql user/login ###
-
 ### BEGIN API workload identity ###
 # The API signs in to SQL as this Entra identity, with no password: the pod's
 # Kubernetes service account is federated with it (AKS workload identity), and the
 # connection string says Authentication=Active Directory Workload Identity. The
 # pipeline's db-aad-user step creates its database user FROM EXTERNAL PROVIDER.
-# The OregonTilthWeb SQL login above stays until the identity is proven in prod.
 resource "azurerm_user_assigned_identity" "api" {
   name                = "kyctg-${var.environment}-identity"
   location            = azurerm_resource_group.web.location
@@ -377,39 +349,6 @@ resource "azurerm_key_vault_access_policy" "thisPipeline" {
 
 
 
-
- resource "azurerm_key_vault_secret" "sqlApiUsername" {
-  name                         = "sqlApiUsername"
-  value                        = var.sqlApiUsername
-  key_vault_id                 = azurerm_key_vault.web.id
- 
-  tags                         = local.tags
-  depends_on = [
-    azurerm_key_vault_access_policy.thisPipeline
-  ]
- }
-
-resource "azurerm_key_vault_secret" "sqlApiPassword" {
-  name                         = "sqlApiPassword"
-  value                        = random_password.sqlApiPassword.result
-  key_vault_id                 = azurerm_key_vault.web.id
-
-  tags                         = local.tags
-  depends_on = [
-    azurerm_key_vault_access_policy.thisPipeline
-  ]
-}
-
-resource "azurerm_key_vault_secret" "sqlApiConnectionString" {
-  name                         = "sqlApiConnectionString"
-  value                        = "Data Source=tcp:${data.azurerm_mssql_server.spoke.fully_qualified_domain_name},1433;Initial Catalog=${var.databaseName};Persist Security Info=True;User ID=${var.sqlApiUsername};Password=${random_password.sqlApiPassword.result}"
-  key_vault_id                 = azurerm_key_vault.web.id
-
-  tags                         = local.tags
-  depends_on = [
-    azurerm_key_vault_access_policy.thisPipeline
-  ]
-}
 
 resource "azurerm_key_vault_secret" "blobConnectionString" {
   name                         = "blobConnectionString"
