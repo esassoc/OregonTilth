@@ -1,0 +1,16 @@
+# Terraform provider upgrades. Minors and patches arrive as one grouped PR a month;
+# each new major is its own PR, for a person to finish (read the upgrade guide,
+# fix the code on that branch), never merged as opened.
+# Policy and fleet status: https://github.com/esassoc/compass/blob/master/tracks/terraform-providers.md
+version: 2
+updates:
+  - package-ecosystem: terraform
+    directories: ["/"]
+    target-branch: develop
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      terraform-minor-patch:
+        update-types: [minor, patch]

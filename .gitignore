@@ -18,3 +18,5 @@ Build/build.ini
 *.vscode/
 # Local scratch files (not committed)
 /scratch/
+# Terraform working directories (downloaded providers and modules)
+.terraform/

@@ -4,6 +4,7 @@ global:
   domains: {}
   auth0: {}
   secrets: {}
+  workloadIdentity: {}
 
 
 replicaCount: 1
