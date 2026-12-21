@@ -339,26 +339,6 @@ stages:
                                   aadPrincipalName: "kyctg-$(Environment)-identity"
                                   roles: "db_owner"
 
-                            # OregonTilthWeb was the API's SQL login until the workload identity replaced it.
-                            # Drop the user and the login wherever they still exist, including in a restored
-                            # backup taken before they were dropped. Idempotent.
-                            - task: AzureCLI@2
-                              displayName: "Drop the retired OregonTilthWeb login"
-                              inputs:
-                                  azureSubscription: "$(azureSubscription)"
-                                  scriptType: pscore
-                                  scriptLocation: inlineScript
-                                  inlineScript: |
-                                      $ErrorActionPreference = 'Stop'
-                                      if (-not (Get-Module -ListAvailable -Name SqlServer)) {  # not preinstalled on ubuntu-latest
-                                        Install-PSResource -Name SqlServer -Scope CurrentUser -TrustRepository -Quiet
-                                      }
-                                      Import-Module SqlServer
-                                      $server = '$(kv-dbServerName).database.windows.net'
-                                      $token = az account get-access-token --resource https://database.windows.net/ --query accessToken -o tsv
-                                      Invoke-Sqlcmd -ServerInstance $server -Database '$(databaseName)' -AccessToken $token -ConnectionTimeout 60 -Query "IF USER_ID(N'OregonTilthWeb') IS NOT NULL DROP USER [OregonTilthWeb];"
-                                      Invoke-Sqlcmd -ServerInstance $server -Database master -AccessToken $token -ConnectionTimeout 60 -Query "IF EXISTS (SELECT 1 FROM sys.sql_logins WHERE name = N'OregonTilthWeb') DROP LOGIN [OregonTilthWeb];"
-
     - stage: DeployHelm
       displayName: Deploy Helm
       dependsOn:
