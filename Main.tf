@@ -97,7 +97,7 @@ terraform {
     }
     random = {
       source = "hashicorp/random"
-      version = "~> 3.2.0"
+      version = "~> 3.9.1"
     }
 	 datadog = {
       source = "DataDog/datadog"
